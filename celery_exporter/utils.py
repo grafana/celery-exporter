@@ -62,7 +62,7 @@ def generate_broker_use_ssl(
     ssl_certfile,
     ssl_keyfile,
 ) -> Optional[Dict[str, Any]]:
-    scheme_map = {"redis": "ssl_", "amqp": ""}
+    scheme_map = {"redis": "ssl_", "rediss": "ssl_", "amqp": "", "amqps": ""}
 
     verify_map: Dict[str, ssl.VerifyMode] = {
         "CERT_NONE": ssl.CERT_NONE,

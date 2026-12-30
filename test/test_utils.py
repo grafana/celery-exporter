@@ -5,7 +5,15 @@ import pytest
 from celery_exporter.utils import generate_broker_use_ssl, get_transport_scheme
 
 
-@pytest.mark.parametrize("brokers", [("redis://foo", "redis"), ("amqp://bar", "amqp")])
+@pytest.mark.parametrize(
+    "brokers",
+    [
+        ("redis://foo", "redis"),
+        ("rediss://foo", "rediss"),
+        ("amqp://bar", "amqp"),
+        ("amqps://bar", "amqps"),
+    ],
+)
 def test_get_transport_scheme(brokers):
     assert get_transport_scheme(brokers[0]) == brokers[1]
 
@@ -57,6 +65,28 @@ def test_generate_broker_use_ssl():
 
     assert generate_broker_use_ssl(
         True, "amqp", "CERT_REQUIRED", "path/ca.pem", "path/cert.pem", "path/key.pem"
+    ) == {
+        "keyfile": "path/key.pem",
+        "certfile": "path/cert.pem",
+        "ca_certs": "path/ca.pem",
+        "cert_reqs": ssl.CERT_REQUIRED,
+    }
+
+
+def test_generate_broker_use_ssl_secure_schemes():
+    # rediss:// / amqps:// are the standard TLS broker URLs; combining them
+    # with --use-ssl must not be rejected as an unsupported transport.
+    assert generate_broker_use_ssl(
+        True, "rediss", "CERT_REQUIRED", "path/ca.pem", "path/cert.pem", "path/key.pem"
+    ) == {
+        "ssl_keyfile": "path/key.pem",
+        "ssl_certfile": "path/cert.pem",
+        "ssl_ca_certs": "path/ca.pem",
+        "ssl_cert_reqs": ssl.CERT_REQUIRED,
+    }
+
+    assert generate_broker_use_ssl(
+        True, "amqps", "CERT_REQUIRED", "path/ca.pem", "path/cert.pem", "path/key.pem"
     ) == {
         "keyfile": "path/key.pem",
         "certfile": "path/cert.pem",
